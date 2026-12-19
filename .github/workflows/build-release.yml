@@ -2,17 +2,11 @@ name: Build and release
 
 on:
   push:
-    branches: [ '**' ]
-    tags: [ '*' ]
-  pull_request:
-  workflow_dispatch:
+    tags:
+      - '*.*.*'
 
 permissions:
-  contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  contents: write
 
 jobs:
   build:
@@ -30,12 +24,22 @@ jobs:
 
       - run: npm ci
       - run: npm run check
+      - name: Validate release version
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(jq -er '.version | strings' package.json)
+          if [[ "$TAG" != "$version" ]]; then
+            echo "Tag $TAG must match package.json version $version" >&2
+            exit 1
+          fi
       # Compiled packs are committed; rebuilding their sources requires local PDFs.
       - run: npm run build
 
       - name: Prepare release manifest
         env:
-          RELEASE_BUILD: ${{ startsWith(github.ref, 'refs/tags/') }}
+          RELEASE_BUILD: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs/promises';
@@ -43,9 +47,6 @@ jobs:
           const manifest = JSON.parse(await fs.readFile(file, 'utf8'));
           if (process.env.RELEASE_BUILD === 'true') {
             const tag = process.env.GITHUB_REF_NAME;
-            if (tag !== manifest.version) {
-              throw new Error(`Tag ${tag} must match system.json version ${manifest.version}`);
-            }
             const repo = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}`;
             manifest.url = repo;
             manifest.manifest = `${repo}/releases/latest/download/system.json`;
@@ -93,7 +94,12 @@ jobs:
           if [[ "$RELEASE_TAG" == *-* ]]; then
             options+=(--prerelease)
           fi
-          gh release create "$RELEASE_TAG" \
-            dist/system.json dist/shinobi-vtt.zip \
-            --verify-tag --generate-notes --title "$RELEASE_TAG" \
-            "${options[@]}"
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" --title "$RELEASE_TAG" "${options[@]}"
+            gh release upload "$RELEASE_TAG" dist/system.json dist/shinobi-vtt.zip --clobber
+          else
+            gh release create "$RELEASE_TAG" \
+              dist/system.json dist/shinobi-vtt.zip \
+              --verify-tag --generate-notes --title "$RELEASE_TAG" \
+              "${options[@]}"
+          fi

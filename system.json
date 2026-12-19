@@ -2,7 +2,7 @@
   "id": "shinobi-vtt",
   "title": "Шиноби",
   "description": "Киберпанк старой школы по игре «Шиноби».",
-  "version": "1.0.0",
+  "version": "[version]",
   "compatibility": {
     "minimum": "14",
     "verified": "14.367",
@@ -10,7 +10,8 @@
   },
   "authors": [
     {
-      "name": "Emergent666"
+      "name": "Emergent666",
+      "url": "https://vk.com/osrtd"
     },
     {
       "name": "HoloLight17"
@@ -97,6 +98,9 @@
       "url": "systems/shinobi-vtt/assets/cover.webp"
     }
   ],
+  "url": "https://github.com/spechurkin/shinobi-vtt",
+  "manifest": "https://github.com/spechurkin/shinobi-vtt/releases/latest/download/system.json",
+  "download": "https://github.com/spechurkin/shinobi-vtt/releases/download/[version]/shinobi-vtt.zip",
   "license": "LICENSE.md",
   "readme": "README.md"
 }
