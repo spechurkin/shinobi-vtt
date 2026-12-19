@@ -91,15 +91,15 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           options=()
-          if [[ "$RELEASE_TAG" == *-* ]]; then
+          if [[ "TAG" == *-* ]]; then
             options+=(--prerelease)
           fi
-          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
-            gh release edit "$RELEASE_TAG" --title "$RELEASE_TAG" "${options[@]}"
-            gh release upload "$RELEASE_TAG" dist/system.json dist/shinobi-vtt.zip --clobber
+          if gh release view "TAG" > /dev/null 2>&1; then
+            gh release edit "TAG" --title "Release TAG" "${options[@]}"
+            gh release upload "TAG" dist/system.json dist/shinobi-vtt.zip --clobber
           else
-            gh release create "$RELEASE_TAG" \
+            gh release create "TAG" \
               dist/system.json dist/shinobi-vtt.zip \
-              --verify-tag --generate-notes --title "$RELEASE_TAG" \
+              --verify-tag --generate-notes --title "Release TAG" \
               "${options[@]}"
           fi
